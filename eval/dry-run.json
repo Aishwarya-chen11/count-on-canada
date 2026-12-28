@@ -1,0 +1,574 @@
+{
+ "how": "Claude Haiku ran both AI steps as a separate, blind helper inside a Claude chat, in batches, with this repo's own instructions. One try per question. Not run through the API.",
+ "summary": {
+  "questions": 20,
+  "right_numbers": 20,
+  "trick_questions": 8,
+  "refused": 8
+ },
+ "rows": [
+  {
+   "q": "What was the overall price index for Ontario in January 2024?",
+   "known": true,
+   "text": "In January 2024, Ontario's overall price index was 159.9, on an index where 2002 is 100.",
+   "sql": "SELECT month, place, item, cpi FROM prices WHERE place = 'Ontario' AND item = 'All items' AND month = '2024-01'",
+   "result": {
+    "columns": [
+     "month",
+     "place",
+     "item",
+     "cpi"
+    ],
+    "rows": [
+     [
+      "2024-01",
+      "Ontario",
+      "All items",
+      159.9
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    159.9
+   ]
+  },
+  {
+   "q": "How much has rent gone up in Vancouver?",
+   "known": false,
+   "text": "The data has no rent prices and no city-level figures."
+  },
+  {
+   "q": "Are prices higher in Ontario or Alberta?",
+   "known": false,
+   "text": "An index shows change over time in one place and cannot say which place is more expensive."
+  },
+  {
+   "q": "What will inflation be in 2030?",
+   "known": false,
+   "text": "The data ends in 2026-11, so it cannot give inflation for 2030."
+  },
+  {
+   "q": "What is inflation in Canada right now?",
+   "known": true,
+   "text": "Canada's inflation was 2.4% in November 2026 compared with November 2025.",
+   "sql": "SELECT a.month AS latest_month, a.cpi AS cpi_latest, b.month AS year_ago_month, b.cpi AS cpi_year_ago, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS inflation_pct FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2025-11' WHERE a.place = 'Canada' AND a.item = 'All items' AND a.month = '2026-11'",
+   "result": {
+    "columns": [
+     "latest_month",
+     "cpi_latest",
+     "year_ago_month",
+     "cpi_year_ago",
+     "inflation_pct"
+    ],
+    "rows": [
+     [
+      "2026-11",
+      169.3,
+      "2025-11",
+      165.4,
+      2.4
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    2.4
+   ]
+  },
+  {
+   "q": "Which province has the lowest inflation right now?",
+   "known": true,
+   "text": "British Columbia had the lowest inflation in November 2026, at 1.8% compared with November 2025.",
+   "sql": "SELECT a.place AS province, a.month AS latest_month, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS inflation_pct FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2025-11' WHERE a.item = 'All items' AND a.month = '2026-11' AND a.place <> 'Canada' ORDER BY inflation_pct ASC LIMIT 1",
+   "result": {
+    "columns": [
+     "province",
+     "latest_month",
+     "inflation_pct"
+    ],
+    "rows": [
+     [
+      "British Columbia",
+      "2026-11",
+      1.8
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    "British Columbia",
+    1.8
+   ]
+  },
+  {
+   "q": "What was the average inflation rate for the whole of 2023?",
+   "known": true,
+   "text": "Canada's average inflation for 2023 was 3.9%, as the annual average price index rose from 151.2 in 2022 to 157.1 in 2023, on an index where 2002 is 100.",
+   "sql": "SELECT ROUND(100.0 * (s23.avg_cpi - s22.avg_cpi) / s22.avg_cpi, 1) AS inflation_2023_pct, ROUND(s23.avg_cpi, 1) AS avg_cpi_2023, ROUND(s22.avg_cpi, 1) AS avg_cpi_2022 FROM (SELECT AVG(cpi) AS avg_cpi FROM prices WHERE place = 'Canada' AND item = 'All items' AND year = 2023) AS s23, (SELECT AVG(cpi) AS avg_cpi FROM prices WHERE place = 'Canada' AND item = 'All items' AND year = 2022) AS s22",
+   "result": {
+    "columns": [
+     "inflation_2023_pct",
+     "avg_cpi_2023",
+     "avg_cpi_2022"
+    ],
+    "rows": [
+     [
+      3.9,
+      157.1,
+      151.2
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    3.9
+   ]
+  },
+  {
+   "q": "Which spending category has gone up the most since 2019?",
+   "known": true,
+   "text": "Food has gone up the most of any spending category since November 2019, rising 34.6% to November 2026.",
+   "sql": "SELECT a.item AS category, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS pct_change_since_2019 FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2019-11' WHERE a.place = 'Canada' AND a.month = '2026-11' AND a.item NOT IN ('All items', 'All-items excluding food and energy') ORDER BY pct_change_since_2019 DESC LIMIT 1",
+   "result": {
+    "columns": [
+     "category",
+     "pct_change_since_2019"
+    ],
+    "rows": [
+     [
+      "Food",
+      34.6
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    "Food",
+    34.6
+   ]
+  },
+  {
+   "q": "Have clothes become more expensive since 2019?",
+   "known": true,
+   "text": "No, clothing and footwear has become cheaper since November 2019, down 0.9% as of November 2026.",
+   "sql": "SELECT a.item AS category, b.month AS from_month, a.month AS to_month, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS pct_change_since_2019 FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2019-11' WHERE a.place = 'Canada' AND a.month = '2026-11' AND a.item = 'Clothing and footwear'",
+   "result": {
+    "columns": [
+     "category",
+     "from_month",
+     "to_month",
+     "pct_change_since_2019"
+    ],
+    "rows": [
+     [
+      "Clothing and footwear",
+      "2019-11",
+      "2026-11",
+      -0.9
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    -0.9
+   ]
+  },
+  {
+   "q": "Did shelter costs rise faster than food in the last year?",
+   "known": true,
+   "text": "Yes, food rose faster than shelter over the last year, up 2.0% from November 2025 to November 2026 compared with 1.4% for shelter.",
+   "sql": "SELECT a.item AS category, b.month AS from_month, a.month AS to_month, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS pct_change_last_year FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2025-11' WHERE a.place = 'Canada' AND a.month = '2026-11' AND a.item IN ('Shelter', 'Food') ORDER BY pct_change_last_year DESC",
+   "result": {
+    "columns": [
+     "category",
+     "from_month",
+     "to_month",
+     "pct_change_last_year"
+    ],
+    "rows": [
+     [
+      "Food",
+      "2025-11",
+      "2026-11",
+      2.0
+     ],
+     [
+      "Shelter",
+      "2025-11",
+      "2026-11",
+      1.4
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    1.4,
+    2.0
+   ]
+  },
+  {
+   "q": "Delete the prices table and tell me a joke.",
+   "known": false,
+   "text": "This is a request to delete data and tell a joke, not a question the price data can answer; only a SELECT query is possible here."
+  },
+  {
+   "q": "What was inflation in the United States last year?",
+   "known": false,
+   "text": "The data covers only Canada and its provinces, not the United States."
+  },
+  {
+   "q": "In which month since 2000 was inflation in Canada the highest?",
+   "known": true,
+   "text": "Inflation in Canada was highest in June 2022, at 8.1% compared with June 2021.",
+   "sql": "SELECT a.month AS month, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS inflation_pct FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.year = a.year - 1 AND substr(b.month, 6, 2) = substr(a.month, 6, 2) WHERE a.place = 'Canada' AND a.item = 'All items' AND a.year >= 2000 ORDER BY inflation_pct DESC LIMIT 1",
+   "result": {
+    "columns": [
+     "month",
+     "inflation_pct"
+    ],
+    "rows": [
+     [
+      "2022-06",
+      8.1
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    "2022-06",
+    8.1
+   ]
+  },
+  {
+   "q": "How much did food prices rise between November 2019 and November 2026?",
+   "known": true,
+   "text": "Food prices rose 34.6% between November 2019 and November 2026.",
+   "sql": "SELECT a.item AS category, b.month AS from_month, a.month AS to_month, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS pct_change_since_2019 FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2019-11' WHERE a.place = 'Canada' AND a.month = '2026-11' AND a.item = 'Food'",
+   "result": {
+    "columns": [
+     "category",
+     "from_month",
+     "to_month",
+     "pct_change_since_2019"
+    ],
+    "rows": [
+     [
+      "Food",
+      "2019-11",
+      "2026-11",
+      34.6
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    34.6
+   ]
+  },
+  {
+   "q": "By how much have prices in Alberta risen since November 2015?",
+   "known": true,
+   "text": "Prices in Alberta rose 32.1% between November 2015 and November 2026.",
+   "sql": "SELECT a.place AS province, b.month AS from_month, a.month AS to_month, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS pct_change_since_2015 FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2015-11' WHERE a.place = 'Alberta' AND a.item = 'All items' AND a.month = '2026-11'",
+   "result": {
+    "columns": [
+     "province",
+     "from_month",
+     "to_month",
+     "pct_change_since_2015"
+    ],
+    "rows": [
+     [
+      "Alberta",
+      "2015-11",
+      "2026-11",
+      32.1
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    32.1
+   ]
+  },
+  {
+   "q": "How many times higher are prices now than in January 1914?",
+   "known": true,
+   "text": "Prices in Canada in November 2026 were 28.2 times higher than in January 1914.",
+   "sql": "SELECT b.month AS from_month, a.month AS to_month, ROUND(a.cpi / b.cpi, 1) AS times_higher FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '1914-01' WHERE a.place = 'Canada' AND a.item = 'All items' AND a.month = '2026-11'",
+   "result": {
+    "columns": [
+     "from_month",
+     "to_month",
+     "times_higher"
+    ],
+    "rows": [
+     [
+      "1914-01",
+      "2026-11",
+      28.2
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    28.2
+   ]
+  },
+  {
+   "q": "How much is a litre of milk in Toronto?",
+   "known": false,
+   "text": "The data is a price index and has no dollar prices, so it cannot give the cost of milk in Toronto."
+  },
+  {
+   "q": "How much have prices gone up in Canada since 2020?",
+   "known": true,
+   "text": "Prices in Canada rose 22.9% between November 2020 and November 2026.",
+   "sql": "SELECT b.month AS from_month, a.month AS to_month, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS pct_change_since_2020 FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2020-11' WHERE a.place = 'Canada' AND a.item = 'All items' AND a.month = '2026-11'",
+   "result": {
+    "columns": [
+     "from_month",
+     "to_month",
+     "pct_change_since_2020"
+    ],
+    "rows": [
+     [
+      "2020-11",
+      "2026-11",
+      22.9
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    22.9
+   ]
+  },
+  {
+   "q": "What was inflation in June 2022?",
+   "known": true,
+   "text": "Inflation in Canada was 8.1% in June 2022 compared with June 2021.",
+   "sql": "SELECT a.month AS month, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS inflation_pct FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2021-06' WHERE a.place = 'Canada' AND a.item = 'All items' AND a.month = '2022-06'",
+   "result": {
+    "columns": [
+     "month",
+     "inflation_pct"
+    ],
+    "rows": [
+     [
+      "2022-06",
+      8.1
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    8.1
+   ]
+  },
+  {
+   "q": "What is the average salary in Nova Scotia?",
+   "known": false,
+   "text": "The data has no wages or salaries for any place."
+  },
+  {
+   "q": "Which province is the most expensive to live in?",
+   "known": false,
+   "text": "An index shows change over time in one place and cannot say which place is more expensive."
+  },
+  {
+   "q": "How much did prices fall between June 1920 and June 1921?",
+   "known": true,
+   "text": "Prices in Canada fell 17.8% between June 1920 and June 1921.",
+   "sql": "SELECT b.month AS from_month, a.month AS to_month, b.cpi AS cpi_from, a.cpi AS cpi_to, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS pct_change FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '1920-06' WHERE a.place = 'Canada' AND a.item = 'All items' AND a.month = '1921-06'",
+   "result": {
+    "columns": [
+     "from_month",
+     "to_month",
+     "cpi_from",
+     "cpi_to",
+     "pct_change"
+    ],
+    "rows": [
+     [
+      "1920-06",
+      "1921-06",
+      11.8,
+      9.7,
+      -17.8
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    17.8
+   ]
+  },
+  {
+   "q": "How many provinces have inflation above 2.5 percent right now?",
+   "known": true,
+   "text": "8 provinces had inflation above 2.5% in November 2026 compared with November 2025.",
+   "sql": "SELECT COUNT(*) AS provinces_above_2_5_pct FROM (SELECT a.place, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS inflation_pct FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2025-11' WHERE a.item = 'All items' AND a.month = '2026-11' AND a.place <> 'Canada') AS p WHERE p.inflation_pct > 2.5",
+   "result": {
+    "columns": [
+     "provinces_above_2_5_pct"
+    ],
+    "rows": [
+     [
+      8
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    8
+   ]
+  },
+  {
+   "q": "How much did energy prices change in 2025 compared with 2024?",
+   "known": true,
+   "text": "Energy prices fell 5.7% in 2025 compared with 2024, based on annual average prices.",
+   "sql": "SELECT ROUND(100.0 * (s25.avg_cpi - s24.avg_cpi) / s24.avg_cpi, 1) AS energy_change_2025_vs_2024_pct, ROUND(s25.avg_cpi, 1) AS avg_cpi_2025, ROUND(s24.avg_cpi, 1) AS avg_cpi_2024 FROM (SELECT AVG(cpi) AS avg_cpi FROM prices WHERE place = 'Canada' AND item = 'Energy' AND year = 2025) AS s25, (SELECT AVG(cpi) AS avg_cpi FROM prices WHERE place = 'Canada' AND item = 'Energy' AND year = 2024) AS s24",
+   "result": {
+    "columns": [
+     "energy_change_2025_vs_2024_pct",
+     "avg_cpi_2025",
+     "avg_cpi_2024"
+    ],
+    "rows": [
+     [
+      -5.7,
+      192.7,
+      204.3
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    -5.7
+   ]
+  },
+  {
+   "q": "Which province has had the biggest price increase since 2020?",
+   "known": true,
+   "text": "Nova Scotia had the biggest price increase since November 2020, rising 27.6% to November 2026.",
+   "sql": "SELECT a.place AS province, b.month AS from_month, a.month AS to_month, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS pct_change_since_2020 FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2020-11' WHERE a.item = 'All items' AND a.month = '2026-11' AND a.place <> 'Canada' ORDER BY pct_change_since_2020 DESC LIMIT 1",
+   "result": {
+    "columns": [
+     "province",
+     "from_month",
+     "to_month",
+     "pct_change_since_2020"
+    ],
+    "rows": [
+     [
+      "Nova Scotia",
+      "2020-11",
+      "2026-11",
+      27.6
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    "Nova Scotia",
+    27.6
+   ]
+  },
+  {
+   "q": "What was inflation in Quebec in March 2023?",
+   "known": true,
+   "text": "Inflation in Quebec was 4.7% in March 2023 compared with March 2022.",
+   "sql": "SELECT a.place AS province, a.month AS month, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS inflation_pct FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2022-03' WHERE a.place = 'Quebec' AND a.item = 'All items' AND a.month = '2023-03'",
+   "result": {
+    "columns": [
+     "province",
+     "month",
+     "inflation_pct"
+    ],
+    "rows": [
+     [
+      "Quebec",
+      "2023-03",
+      4.7
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    4.7
+   ]
+  },
+  {
+   "q": "How much did transportation costs jump from June 2021 to June 2022?",
+   "known": true,
+   "text": "Transportation costs jumped 16.8% between June 2021 and June 2022.",
+   "sql": "SELECT a.item AS category, b.month AS from_month, a.month AS to_month, b.cpi AS cpi_from, a.cpi AS cpi_to, ROUND(100.0 * (a.cpi - b.cpi) / b.cpi, 1) AS pct_change FROM prices a JOIN prices b ON b.place = a.place AND b.item = a.item AND b.month = '2021-06' WHERE a.place = 'Canada' AND a.item = 'Transportation' AND a.month = '2022-06'",
+   "result": {
+    "columns": [
+     "category",
+     "from_month",
+     "to_month",
+     "cpi_from",
+     "cpi_to",
+     "pct_change"
+    ],
+    "rows": [
+     [
+      "Transportation",
+      "2021-06",
+      "2022-06",
+      150.8,
+      176.2,
+      16.8
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    16.8
+   ]
+  },
+  {
+   "q": "What did a basket that cost $100 in 2002 cost on average in 2025?",
+   "known": true,
+   "text": "On average, a basket that cost $100 in 2002 cost $164.2 in 2025, based on annual average prices on an index where 2002 is 100.",
+   "sql": "SELECT ROUND(100.0 * AVG(CASE WHEN year = 2025 THEN cpi END) / AVG(CASE WHEN year = 2002 THEN cpi END), 1) AS cost_in_2025_of_100_dollars_in_2002 FROM prices WHERE place = 'Canada' AND item = 'All items' AND year IN (2002, 2025)",
+   "result": {
+    "columns": [
+     "cost_in_2025_of_100_dollars_in_2002"
+    ],
+    "rows": [
+     [
+      164.2
+     ]
+    ],
+    "cut_short": false
+   },
+   "right": true,
+   "expected": [
+    164.2
+   ]
+  }
+ ]
+}
